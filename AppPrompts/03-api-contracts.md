@@ -1,7 +1,7 @@
 # API Contracts
 
 Base URL: `https://your-domain.com/api`
-Auth: `Authorization: Bearer {accessToken}` (крім /auth/*)
+Auth: `Authorization: Bearer {accessToken}` (except /auth/*)
 
 ---
 
@@ -57,7 +57,7 @@ Auth: `Authorization: Bearer {accessToken}` (крім /auth/*)
 ```json
 // Response 200
 { "inviteCode": "AB3X7K", "expiresAt": "2024-01-15T12:00:00Z" }
-// Response 400 — вже є пара
+// Response 400 — already has a couple
 ```
 
 ### POST /pairing/join
@@ -75,7 +75,7 @@ Auth: `Authorization: Bearer {accessToken}` (крім /auth/*)
 ```json
 // Response 200
 { "isPaired": true, "coupleId": "uuid", "partner": { "id": "uuid", "displayName": "...", "avatarUrl": "..." } }
-// або
+// or
 { "isPaired": false }
 ```
 
@@ -105,16 +105,16 @@ Auth: `Authorization: Bearer {accessToken}` (крім /auth/*)
 // Request
 { "title": "string", "description": "string?", "startAt": "ISO8601", "endAt": "ISO8601?", "isAllDay": false, "color": "#hex?" }
 
-// Response 201 — повний об'єкт події
-// SignalR: CalendarEventCreated → партнеру
+// Response 201 — full event object
+// SignalR: CalendarEventCreated → to partner
 ```
 
 ### PUT /calendar/events/{id}
 ```json
-// Request — ті ж поля, часткове оновлення
-// Response 200 — оновлений об'єкт
-// Response 403 — не твоя подія і не твоя пара
-// SignalR: CalendarEventUpdated → партнеру
+// Request — same fields, partial update
+// Response 200 — updated object
+// Response 403 — not your event and not your couple
+// SignalR: CalendarEventUpdated → to partner
 ```
 
 ### DELETE /calendar/events/{id}
@@ -152,23 +152,23 @@ Auth: `Authorization: Bearer {accessToken}` (крім /auth/*)
 { "title": "string", "description": "string?", "proposedDate": "ISO8601?" }
 
 // Response 201
-// SignalR: EventRequestCreated → партнеру
+// SignalR: EventRequestCreated → to partner
 ```
 
 ### PATCH /event-requests/{id}/respond
 ```json
 // Request
-{ "status": "Accepted" }   // або "Declined"
+{ "status": "Accepted" }   // or "Declined"
 
 // Response 200
-{ ...повний об'єкт зі статусом... }
-// Response 403 — це твій власний request, не можна відповідати на свій
-// SignalR: EventRequestUpdated → партнеру
+{ ...full object with status... }
+// Response 403 — this is your own request, you cannot respond to your own
+// SignalR: EventRequestUpdated → to partner
 ```
 
 ### DELETE /event-requests/{id}
 ```json
-// Response 204 — тільки автор може видалити
+// Response 204 — only the author can delete
 ```
 
 ---
@@ -198,7 +198,7 @@ Auth: `Authorization: Bearer {accessToken}` (крім /auth/*)
 { "text": "string", "category": "Words|Actions|Gifts|Time|Touch" }
 
 // Response 201
-// SignalR: AppreciationCreated → партнеру
+// SignalR: AppreciationCreated → to partner
 ```
 
 ### DELETE /appreciation/{id}
@@ -212,7 +212,7 @@ Auth: `Authorization: Bearer {accessToken}` (крім /auth/*)
 
 ### GET /conflicts?resolved=false
 ```json
-// Query: resolved=true|false, default false (тільки активні)
+// Query: resolved=true|false, default false (active only)
 // Response 200
 [
   {
@@ -233,17 +233,17 @@ Auth: `Authorization: Bearer {accessToken}` (крім /auth/*)
 { "trigger": "string", "description": "string?" }
 
 // Response 201
-// SignalR: ConflictCreated → партнеру
+// SignalR: ConflictCreated → to partner
 ```
 
 ### PATCH /conflicts/{id}/resolve
 ```json
-// Response 200 — resolvedAt встановлено
+// Response 200 — resolvedAt is set
 ```
 
 ### DELETE /conflicts/{id}
 ```json
-// Response 204 — тільки автор
+// Response 204 — author only
 ```
 
 ---
@@ -277,7 +277,7 @@ Auth: `Authorization: Bearer {accessToken}` (крім /auth/*)
 
 ### PUT /reminders/{id}
 ```json
-// Request — ті ж поля
+// Request — same fields
 // Response 200
 ```
 
@@ -294,8 +294,8 @@ Auth: `Authorization: Bearer {accessToken}` (крім /auth/*)
 ```json
 // Request
 { "preferences": "Любимо природу, не дуже дорого, є авто" }
-// або
-{}  // без вподобань → загальна ідея
+// or
+{}  // no preferences → general idea
 
 // Response 200
 {
@@ -306,7 +306,7 @@ Auth: `Authorization: Bearer {accessToken}` (крім /auth/*)
 
 ---
 
-## Загальні відповіді помилок
+## Common error responses
 
 ```json
 // 400 Bad Request
@@ -330,15 +330,15 @@ Auth: `Authorization: Bearer {accessToken}` (крім /auth/*)
 ## SignalR
 
 Hub URL: `/hubs/couple`
-Auth: передавати JWT в query string `?access_token=...` (SignalR стандарт)
+Auth: pass the JWT in the query string `?access_token=...` (SignalR standard)
 
-### Підключення
+### Connecting
 ```js
 // Після логіну та отримання coupleId:
 await hubConnection.invoke("JoinCoupleGroup", coupleId);
 ```
 
-### Events (слухати на клієнті)
+### Events (listen on the client)
 ```
 on("EventRequestCreated", (eventRequest) => ...)
 on("EventRequestUpdated", (eventRequest) => ...)
@@ -348,4 +348,4 @@ on("AppreciationCreated", (note) => ...)
 on("ConflictCreated", (conflict) => ...)
 on("ReminderTriggered", (reminder) => ...)
 ```
-Payload кожного event — відповідний об'єкт з тих самих GET ендпоінтів.
+Payload of each event — the corresponding object from the same GET endpoints.

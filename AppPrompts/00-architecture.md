@@ -1,29 +1,29 @@
-# Couples App — Архітектура
+# Couples App — Architecture
 
-## Огляд
+## Overview
 
-Мобільний додаток для пар, що дозволяє двом людям синхронізувати спільне життя:
-спільний календар, event requests, appreciation notes, conflict tracker, reminders з AI-ідеями.
+A mobile app for couples that lets two people synchronize their life together:
+shared calendar, event requests, appreciation notes, conflict tracker, reminders with AI ideas.
 
 ---
 
-## Стек
+## Stack
 
-| Шар | Технологія | Причина вибору |
+| Layer | Technology | Reason for choice |
 |-----|-----------|---------------|
-| Mobile | Flutter 3.x | iOS + Android з одного коду |
-| Backend | .NET 8 Minimal API | Знайомий стек, швидкий старт |
-| Database | PostgreSQL 16 | Надійна, добре з EF Core |
-| Real-time | SignalR | Вбудований в .NET, WebSockets |
-| Push | Firebase Cloud Messaging | Крос-платформа, безкоштовно |
-| AI | Anthropic Claude API | Генерація ідей побачень |
-| Auth | JWT + Refresh Tokens | Stateless, зручно для мобілки |
-| Hosting | Raspberry Pi (Docker) | Вже є, нульова вартість |
-| Tunnel | Cloudflare Tunnel | Публічний HTTPS без статичного IP |
+| Mobile | Flutter 3.x | iOS + Android from one codebase |
+| Backend | .NET 8 Minimal API | Familiar stack, quick start |
+| Database | PostgreSQL 16 | Reliable, works well with EF Core |
+| Real-time | SignalR | Built into .NET, WebSockets |
+| Push | Firebase Cloud Messaging | Cross-platform, free |
+| AI | Anthropic Claude API | Date idea generation |
+| Auth | JWT + Refresh Tokens | Stateless, convenient for mobile |
+| Hosting | Raspberry Pi (Docker) | Already available, zero cost |
+| Tunnel | Cloudflare Tunnel | Public HTTPS without a static IP |
 
 ---
 
-## Структура проектів
+## Project structure
 
 ### Backend (.NET)
 ```
@@ -39,7 +39,7 @@ CouplesApp/
 │   │   ├── RemindersController.cs
 │   │   └── AiController.cs
 │   ├── Hubs/
-│   │   └── CoupleHub.cs             # SignalR для real-time
+│   │   └── CoupleHub.cs             # SignalR for real-time
 │   ├── Middleware/
 │   │   ├── ExceptionHandlerMiddleware.cs
 │   │   └── JwtMiddleware.cs
@@ -122,12 +122,12 @@ couples_app/
 │       └── ai_ideas/
 │
 ├── pubspec.yaml
-└── Dockerfile                       # Опційно, для CI
+└── Dockerfile                       # Optional, for CI
 ```
 
 ---
 
-## Модель даних
+## Data model
 
 ### Entities
 
@@ -183,7 +183,7 @@ ConflictPoint
 ├── Id
 ├── CoupleId
 ├── ReportedByUserId
-├── Trigger (що трігернуло)
+├── Trigger (what triggered it)
 ├── Description
 ├── ResolvedAt (nullable)
 └── CreatedAt
@@ -204,15 +204,15 @@ Reminder
 
 ## Real-time Events (SignalR)
 
-Всі події надсилаються в group `couple-{coupleId}`:
+All events are sent to the group `couple-{coupleId}`:
 
 ```
-event_request_created    → новий ріквест від партнера
-event_request_updated    → партнер прийняв/відхилив
-calendar_event_created   → нова подія в календарі
-appreciation_created     → партнер залишив appreciation
-conflict_created         → партнер додав конфлікт
-reminder_triggered       → час нагадування
+event_request_created    → new request from partner
+event_request_updated    → partner accepted/declined
+calendar_event_created   → new event in the calendar
+appreciation_created     → partner left an appreciation
+conflict_created         → partner added a conflict
+reminder_triggered       → reminder time
 ```
 
 ---
@@ -225,8 +225,8 @@ reminder_triggered       → час нагадування
 3. Refresh  → POST /auth/refresh  → { accessToken, refreshToken }
 4. Logout   → POST /auth/logout   → revoke refreshToken
 
-Access Token:  JWT, TTL 15 хвилин
-Refresh Token: opaque, TTL 30 днів, зберігається в БД
+Access Token:  JWT, TTL 15 minutes
+Refresh Token: opaque, TTL 30 days, stored in the DB
 ```
 
 ---
@@ -236,16 +236,16 @@ Refresh Token: opaque, TTL 30 днів, зберігається в БД
 ```
 1. Partner A → POST /pairing/create  → { inviteCode: "AB3X7K", expiresAt }
 2. Partner B → POST /pairing/join    → { inviteCode: "AB3X7K" } → { coupleId }
-3. Обидва підключаються до SignalR group couple-{coupleId}
+3. Both connect to the SignalR group couple-{coupleId}
 ```
 
 ---
 
-## Принципи розробки
+## Development principles
 
-- **Clean Architecture**: Domain не залежить від Infrastructure
-- **Result pattern**: всі use case повертають `Result<T>`, ніяких exceptions через бізнес-логіку
-- **Repository pattern**: `IRepository<T>` + конкретні репозиторії
-- **CQRS-light**: окремі command/query handlers (без MediatR для спрощення)
-- **Optimistic UI**: Flutter оновлює UI одразу, потім синхронізує з сервером
-- **Offline-first**: базові дані кешуються локально (Hive або Isar)
+- **Clean Architecture**: Domain does not depend on Infrastructure
+- **Result pattern**: all use cases return `Result<T>`, no exceptions through business logic
+- **Repository pattern**: `IRepository<T>` + concrete repositories
+- **CQRS-light**: separate command/query handlers (without MediatR for simplicity)
+- **Optimistic UI**: Flutter updates the UI immediately, then syncs with the server
+- **Offline-first**: basic data is cached locally (Hive or Isar)

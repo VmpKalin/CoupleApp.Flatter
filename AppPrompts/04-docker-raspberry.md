@@ -1,6 +1,6 @@
 # Docker Compose — Raspberry Pi Deploy
 
-## Структура файлів на Raspberry Pi
+## File structure on the Raspberry Pi
 
 ```
 ~/couples-app/
@@ -10,7 +10,7 @@
 ├── nginx/
 │   └── nginx.conf
 └── api/
-    └── (збілджений образ або Dockerfile)
+    └── (built image or Dockerfile)
 ```
 
 ---
@@ -32,7 +32,7 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
     ports:
-      - "127.0.0.1:5432:5432"   # тільки localhost, не назовні
+      - "127.0.0.1:5432:5432"   # localhost only, not exposed
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER}"]
       interval: 10s
@@ -69,7 +69,7 @@ volumes:
 
 ---
 
-## .env файл
+## .env file
 
 ```env
 POSTGRES_DB=couples_db
@@ -83,14 +83,14 @@ ANTHROPIC_API_KEY=sk-ant-...
 
 ---
 
-## Dockerfile для .NET API
+## Dockerfile for the .NET API
 
 ```dockerfile
 # Build stage
 FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
 WORKDIR /src
 
-# Копіюємо csproj files для cache layer
+# Copy csproj files for the cache layer
 COPY ["CouplesApp.API/CouplesApp.API.csproj", "CouplesApp.API/"]
 COPY ["CouplesApp.Application/CouplesApp.Application.csproj", "CouplesApp.Application/"]
 COPY ["CouplesApp.Domain/CouplesApp.Domain.csproj", "CouplesApp.Domain/"]
@@ -98,12 +98,12 @@ COPY ["CouplesApp.Infrastructure/CouplesApp.Infrastructure.csproj", "CouplesApp.
 
 RUN dotnet restore "CouplesApp.API/CouplesApp.API.csproj"
 
-# Копіюємо всі файли і білдимо
+# Copy all files and build
 COPY . .
 WORKDIR "/src/CouplesApp.API"
 RUN dotnet publish "CouplesApp.API.csproj" -c Release -o /app/publish
 
-# Runtime stage — ARM64 для Raspberry Pi
+# Runtime stage — ARM64 for Raspberry Pi
 FROM mcr.microsoft.com/dotnet/aspnet:8.0 AS runtime
 WORKDIR /app
 EXPOSE 8080
@@ -112,23 +112,23 @@ COPY --from=build /app/publish .
 ENTRYPOINT ["dotnet", "CouplesApp.API.dll"]
 ```
 
-> ⚠️ **Важливо для Raspberry Pi (ARM64):**
-> Якщо білдиш на Mac/Windows x86, потрібен cross-compile:
+> ⚠️ **Important for Raspberry Pi (ARM64):**
+> If you build on Mac/Windows x86, you need a cross-compile:
 > ```bash
 > docker buildx build --platform linux/arm64 -t couples-api:latest .
 > ```
 
 ---
 
-## Деплой скрипт
+## Deploy script
 
 ```bash
 #!/bin/bash
-# deploy.sh — запускати на dev машині
+# deploy.sh — run on the dev machine
 
 set -e
 
-RASPI_HOST="pi@raspberry.local"   # або IP
+RASPI_HOST="pi@raspberry.local"   # or IP
 APP_DIR="~/couples-app"
 
 echo "🔨 Building API image for ARM64..."
@@ -163,13 +163,13 @@ rm couples-api.tar.gz
 ## Database Migrations
 
 ```bash
-# Перший запуск — застосувати міграції
+# First run — apply migrations
 ssh pi@raspberry.local
 cd ~/couples-app
 docker compose exec api dotnet CouplesApp.API.dll --migrate
 ```
 
-Або додай auto-migration в `Program.cs`:
+Or add auto-migration in `Program.cs`:
 ```csharp
 // Program.cs — запускати міграції при старті
 using (var scope = app.Services.CreateScope())
@@ -181,45 +181,45 @@ using (var scope = app.Services.CreateScope())
 
 ---
 
-## Корисні команди
+## Useful commands
 
 ```bash
-# Логи API
+# API logs
 docker compose logs -f api
 
-# Логи postgres
+# postgres logs
 docker compose logs -f postgres
 
-# Зайти в postgres
+# Enter postgres
 docker compose exec postgres psql -U couples couples_db
 
-# Перезапустити тільки API (після нового деплою)
+# Restart only the API (after a new deploy)
 docker compose restart api
 
-# Статус
+# Status
 docker compose ps
 
-# Зупинити все
+# Stop everything
 docker compose down
 
-# Зупинити і видалити дані (обережно!)
+# Stop and delete data (careful!)
 docker compose down -v
 ```
 
 ---
 
-## Cloudflare Tunnel (нагадування)
+## Cloudflare Tunnel (reminder)
 
-Після того як API піднято на порту 5000:
+After the API is up on port 5000:
 ```bash
-# Налаштувати тунель на Raspberry Pi
+# Set up the tunnel on the Raspberry Pi
 cloudflared tunnel route dns couples-app api.yourdomain.com
 
-# В config.yml cloudflared:
+# In cloudflared's config.yml:
 ingress:
   - hostname: api.yourdomain.com
     service: http://localhost:5000
   - service: http_status:404
 ```
 
-Flutter app буде звертатись до `https://api.yourdomain.com/api/...`
+The Flutter app will call `https://api.yourdomain.com/api/...`
